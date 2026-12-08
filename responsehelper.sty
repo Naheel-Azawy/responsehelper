@@ -180,7 +180,7 @@
   \endgroup
 }
 \renewcommand*\label[1]{%
-  \global\@namedef{rh@seen@#1}{}% remember the label, used by \inplacefigure and \inplacetable
+  \global\@namedef{rh@seen@#1}{}% remember the label, used to tell the figures and tables of the manuscript from the new ones in the response
   \collabel{#1}\oldlabel{#1}
 }
 \def\columnref#1{%
@@ -203,13 +203,83 @@
 }
 \makeatother
 
-%% keeps the manuscript's table number format for \inplacetable (called by responseletter, its name has no @ because it is used where @ is not a letter)
+%% figures and tables of the response letter
+% Inside responseletter, figure and table (and the starred versions) are redefined.
+% They are written exactly as in the manuscript:
+%   \begin{figure} \includegraphics{...} \caption{...} \label{fig:x} \end{figure}
+% but they are placed right where they are written (never floated), colored as revised
+% text, and numbered as follows:
+% - a label that the manuscript defines is only referenced, so it keeps the manuscript's number
+% - any other label is new: it takes the next number after the manuscript's last one
+% - a float without a label is new too, and is numbered without being referable
+% New floats are numbered in order of appearance on every run, so adding one later never collides.
+% The manuscript's number format (e.g., roman numerals for tables) is kept because the
+% real figure and table counters just continue.
 \makeatletter
-\newcommand{\responsehelpersavetable}{%
-  \let\rh@thetable\thetable
-  \renewcommand{\themytable}{\rh@thetable}%
+\newsavebox{\rh@box}
+\newcommand{\rh@label}[1]{\gdef\rh@lab{#1}}
+\NewDocumentCommand{\rh@caption}{s o m}{%
+  \IfBooleanTF{#1}{\gdef\rh@nonum{1}}{\gdef\rh@nonum{0}}%
+  \gdef\rh@cap{#3}%
 }
-\makeatother
+% #1: counter (figure or table). Prints the number, and defines the label if the float is new
+\newcommand{\rh@number}[1]{%
+  \ifx\rh@lab\@empty
+    \rh@newnumber{#1}{}%
+  \else
+    \@ifundefined{rh@seen@\rh@lab}%
+      {\rh@newnumber{#1}{\rh@lab}}%
+      {\ref{\rh@lab}}%
+  \fi
+}
+\newcommand{\rh@newnumber}[2]{%
+  \begingroup
+    \refstepcounter{#1}%
+    \ifx\relax#2\relax\else\expandafter\revlabel\expandafter{#2}\fi
+    \csname the#1\endcsname
+  \endgroup
+}
+\newcommand{\rh@floatbegin}{%
+  \par\medskip
+  \global\let\rh@cap\@empty
+  \global\let\rh@lab\@empty
+  \gdef\rh@nonum{0}%
+  \begin{lrbox}{\rh@box}% the body is boxed to be able to put the caption before or after it
+  \begin{minipage}{\linewidth}% vertical mode as in a float, otherwise the spaces in the body are typeset
+  \parindent\z@
+  \let\caption\rh@caption
+  \let\label\rh@label
+  % full-width floats (table*, \textwidth) fit the box they are placed in, e.g., the comment box
+  \setlength{\textwidth}{\linewidth}\setlength{\columnwidth}{\linewidth}%
+}
+\newcommand{\rh@floatprefix}[2]{% #1: counter, #2: text before the number
+  \ifnum\rh@nonum=1 \else #2~\rh@number{#1}: \fi
+}
+\newcommand{\rh@floatendfigure}{%
+  \end{minipage}\end{lrbox}%
+  \noindent
+  \begin{minipage}{\linewidth}
+    \noindent\usebox{\rh@box}\par
+    \ifx\rh@cap\@empty\else
+      \vspace{.5em}%
+      {\revcolor\small\rh@floatprefix{figure}{Fig.}\rh@cap\par}%
+    \fi
+  \end{minipage}
+  \par\medskip
+}
+\newcommand{\rh@floatendtable}{%
+  \end{minipage}\end{lrbox}%
+  \noindent
+  \begin{minipage}{\linewidth}
+    \ifx\rh@cap\@empty\else
+      {\revcolor\small\centering\rh@floatprefix{table}{TABLE}\rh@cap\par}%
+    \fi
+    \noindent\usebox{\rh@box}\par
+  \end{minipage}
+  \par\medskip
+}
+% the table body is colored and small too, as a table is mostly its content
+\newcommand{\rh@floatbegintable}{\rh@floatbegin\revcolor\small}
 
 %% main response environment
 \newenvironment{responseletter}[1][]{
@@ -219,33 +289,17 @@
 \nolinenumbers%
 \fontsize{12}{13.5}\selectfont
 
-\newcounter{myfigure} % to be used for extra refs
-\setcounter{myfigure}{\value{figure}}
-\renewcommand{\themyfigure}{\arabic{myfigure}}
-\newcounter{mytable} % same for tables, keeps the manuscript's table number format
-\setcounter{mytable}{\value{table}}
-\responsehelpersavetable
-\setcounter{page}{1} % reset counters
-\setcounter{table}{0}
-\setcounter{figure}{0}
-\renewcommand{\thefigure}{} % keep figures and tables without any numbers
-\renewcommand{\thetable}{}
+\setcounter{page}{1} % reset the page counter, the figure and table counters continue the manuscript's
 \let\revlabel\label
 \renewcommand{\label}[1]{} % prevent multiple labels as paste
 \pagestyle{responseletterstyle}
 \AtEndDocument{\thispagestyle{responseletterstyle}}
 
-% force figures and tables to be here
-\makeatletter
-\let\origtable\table%
-\let\endorigtable\endtable%
-\let\origfigure\figure%
-\let\endorigfigure\endfigure%
-\renewenvironment{table}[1][]{\origtable[ht]}{\endorigtable}
-\renewenvironment{table*}[1][]{\origtable[ht]}{\endorigtable}
-\renewenvironment{figure}[1][]{\origfigure[ht]}{\endorigfigure}
-\renewenvironment{figure*}[1][]{\origfigure[ht]}{\endorigfigure}
-\makeatother
+% figures and tables are placed here and numbered by their labels, see above
+\renewenvironment{figure}[1][]{\rh@floatbegin}{\rh@floatendfigure}
+\renewenvironment{figure*}[1][]{\rh@floatbegin}{\rh@floatendfigure}
+\renewenvironment{table}[1][]{\rh@floatbegintable}{\rh@floatendtable}
+\renewenvironment{table*}[1][]{\rh@floatbegintable}{\rh@floatendtable}
 
 %% cover letter
 \newenvironment{coverletter}[1][]{
@@ -256,74 +310,6 @@
 
 }{
 \newpage
-}
-
-% helper for inlined figures
-% \newcommand{\inplacefigure}[4]{%
-%   \par\medskip
-%   \noindent
-%   \begin{minipage}{\linewidth}
-%     \begin{center}
-%     \includegraphics[width=#1]{#2}
-%     \end{center}
-%     \revcolor
-%     {\small{}Fig. %
-%     \ifthenelse{\equal{#3}{}}{}{\ref{fig:#3}}: %
-%     #4\par}
-%     \vspace{.5em}
-%   \end{minipage}
-%   \par\medskip
-% }
-
-\makeatletter
-% Numbering of inlined figures and tables, #1: counter (myfigure or mytable), #2: label.
-% - a label that the manuscript defines is only referenced, so it keeps the manuscript's number
-% - any other label is new: it takes the next number after the manuscript's last one
-% New labels are numbered in order of appearance on every run, so adding one later never collides.
-\newcommand{\rh@inplacenew}[2]{%
-  \begingroup
-    \let\c@table\c@mytable % lets the manuscript's \thetable format count mytable
-    \refstepcounter{#1}%
-    \revlabel{#2}%
-    \csname the#1\endcsname
-  \endgroup
-}
-\newcommand{\rh@inplaceref}[2]{%
-  \@ifundefined{rh@seen@#2}{\rh@inplacenew{#1}{#2}}{\ref{#2}}%
-}
-
-% helper for inlined figures: \inplacefigure{width}{file}{label}{caption}
-\newcommand{\inplacefigure}[4]{%
-  \par\medskip
-  \noindent
-  \begin{minipage}{\linewidth}
-    \begin{center}
-      \includegraphics[width=#1]{#2}
-    \end{center}
-    \revcolor
-    {\small{}Fig. %
-    \ifthenelse{\equal{#3}{}}{}{\rh@inplaceref{myfigure}{fig:#3}}%
-    : #4\par}
-    \vspace{.5em}
-  \end{minipage}
-  \par\medskip
-}
-
-% helper for inlined tables: \inplacetable{width}{content}{label}{caption}
-\newcommand{\inplacetable}[4]{%
-  \par\medskip
-  \begingroup
-  \centering
-  \begin{minipage}{#1}
-    \revcolor\small
-    {\centering{}TABLE %
-    \ifthenelse{\equal{#3}{}}{}{\rh@inplaceref{mytable}{tbl:#3}}%
-    : #4\par}
-    #2
-  \end{minipage}
-  \par
-  \endgroup
-  \medskip
 }
 \makeatother
 

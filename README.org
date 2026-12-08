@@ -19,8 +19,7 @@ Help creating a response file and mark changes on the paper when changes are req
   + ~\revdots{}~ to put an ellipsis between pasted texts
   + ~\minicite{mybib1,mybib2}~ to have a mini references list
   + ~\semicite{mybib1}~ to cite and print a single reference inline
-  + ~\inplacefigure{width}{file}{label}{caption}~ to show a figure in the response letter. A label that does not exist in the manuscript gets a new number, and an existing label reuses the manuscript's number
-  + ~\inplacetable{width}{content}{label}{caption}~ to show a table in the response letter, with the same label rules as ~\inplacefigure~. New tables continue the manuscript's numbering and keep its number format (e.g., roman numerals)
+  + ~\begin{figure} ... \end{figure}~ and ~\begin{table} ... \end{table}~, written exactly as in the manuscript (including ~\caption~ and ~\label~), to show a figure or a table in the response letter. They are placed where they are written (the placement option is ignored) and colored as revised text. A label that does not exist in the manuscript gets a new number that continues the manuscript's numbering and number format (e.g., roman numerals for tables), and an existing label reuses the manuscript's number. Inside them, ~\textwidth~ and ~\columnwidth~ are the width of the surrounding box, so ~table*~ and ~figure*~ fit in the comment boxes. A float without a label is numbered as a new one, and ~\caption*~ gives an unnumbered caption
   + ~\revcolor~ and ~\revresponsecolor~ to switch to the colors of the revised text and the responses, e.g., ~{\revresponsecolor{}green color}~
 - Check the [[./example/]] directory for an example usage and [[./example/out/]] to see the compiled PDFs.
 
@@ -40,13 +39,17 @@ In addition to the previous ones (~xcolor~, ~enumitem~, ~calc~, ~forarray~, ~bib
 | ~\revresponse{n}{text}~        | ~\begin{revresponse} text \end{revresponse}~ inside ~revcomment~                                 |
 | ~\revresponsen{text}~          | ~\begin{revresponse} text \end{revresponse}~ inside ~revcomment*~                                |
 | ~\TODO{text}~                  | removed                                                                                          |
+| ~\inplacefigure{w}{file}{label}{caption}~ | ~\begin{figure}\centering\includegraphics[width=w]{file}\caption{caption}\label{fig:label}\end{figure}~ |
+| ~\inplacetable{w}{content}{label}{caption}~ | ~\begin{table}\centering\caption{caption}\label{tbl:label} content \end{table}~ |
 
 Notes:
 - ~rev~ is now an environment, so it can contain paragraphs, lists, and other block content.
 - ~\revresponseto{...}~ now starts a new page by itself, so ~\newpage~ before it is not needed.
-- In the response letter, ~\label~ is disabled and figure and table numbers are hidden.
+- In the response letter, ~\label~ is disabled, except inside ~figure~ and ~table~, where it names the float.
+- The labels of the old ~\inplacefigure~ and ~\inplacetable~ had the ~fig:~ and ~tbl:~ prefixes added automatically. Now the full label is written.
 
 ** Known limitations
+- In the response letter, ~figure~ and ~table~ are typeset as one box with their caption, so they never break across pages, and ~subfig~ and ~\captionof~ are not supported inside them.
 - ~\llabel~ may add an empty line (see the ~FIXME~ in ~responsehelper.sty~).
 - The example ~Makefile~ splits the PDF automatically: ~responseletter~ stores the absolute page where the response starts in the ~.aux~ file (via ~zref-abspage~), and the Makefile reads it with ~sed~ and splits with ~pdftk~. Since ~latexwrapper~ builds inside ~.paper.build/~, the Makefile looks for ~paper.aux~ there first and then in the current directory. The PDF itself is never modified or parsed. The Makefile fails with an error if the label is missing.
 - ~responseletter~ defines ~coverletter~ when it begins, so use only one ~responseletter~ per document.

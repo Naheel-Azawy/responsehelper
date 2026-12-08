@@ -204,23 +204,24 @@ Authors
   Can you show a figure? \lipsum[1]
 
   \begin{revresponse}
-    Yes, see the figure below, which was added in the response letter only.
+    Yes, see Fig.~\ref{fig:newfig} below, which was added in the response letter only.
     The existing figure of the manuscript is also referenced here as Fig.~\ref{fig:existing}.
   \end{revresponse}
 
-  %% \inplacefigure{width}{file}{label}{caption}
-  %% a new label gets a new number, an existing label reuses the manuscript's number
-  \inplacefigure
-    {.4\linewidth}
-    {example-image-b}
-    {newfig}
-    {A figure shown only in the response letter.}
+  %% figures are written as in the manuscript, and are placed right here.
+  %% a new label gets the next number after the manuscript's last figure,
+  %% an existing label reuses the manuscript's number
+  \begin{figure}
+    \centering
+    \includegraphics[width=.4\linewidth]{example-image-b}
+    \caption{A figure shown only in the response letter.}\label{fig:newfig}
+  \end{figure}
 
-  \inplacefigure
-    {.4\linewidth}
-    {example-image-a}
-    {existing}
-    {The same figure as in the manuscript, referenced by its label.}
+  \begin{figure}
+    \centering
+    \includegraphics[width=.4\linewidth]{example-image-a}
+    \caption{The same figure as in the manuscript, referenced by its label.}\label{fig:existing}
+  \end{figure}
 \end{revcomment}
 
 \begin{revcomment}
@@ -231,20 +232,18 @@ Authors
     The existing table of the manuscript is referenced as Table~\ref{tbl:existing}.
   \end{revresponse}
 
-  %% \inplacetable{width}{content}{label}{caption}
-  %% a new label gets the next number after the manuscript's last table,
-  %% an existing label reuses the manuscript's number
-  \inplacetable
-    {.4\linewidth}
-    {\centering\begin{tabular}{ll} Item & Value \\ C & 3 \\ D & 4 \end{tabular}}
-    {newtbl}
-    {A table shown only in the response letter.}
+  %% tables work the same way as figures, with the same label rules
+  \begin{table}
+    \centering
+    \caption{A table shown only in the response letter.}\label{tbl:newtbl}
+    \begin{tabular}{ll} Item & Value \\ C & 3 \\ D & 4 \end{tabular}
+  \end{table}
 
-  \inplacetable
-    {.4\linewidth}
-    {\centering\begin{tabular}{ll} Item & Value \\ A & 1 \\ B & 2 \end{tabular}}
-    {existing}
-    {The same table as in the manuscript, referenced by its label.}
+  \begin{table}
+    \centering
+    \caption{The same table as in the manuscript, referenced by its label.}\label{tbl:existing}
+    \begin{tabular}{ll} Item & Value \\ A & 1 \\ B & 2 \end{tabular}
+  \end{table}
 \end{revcomment}
 
 \end{responseletter}
