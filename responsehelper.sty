@@ -72,11 +72,17 @@
 \tcbset{
   contbox/.style={
     breakable,
+    % Keep the real text color across page breaks. Without this, tcolorbox re-applies
+    % its fixed lower color (the response color) at the top of every page the box is
+    % split over, so a pasted revision (revcolor) that continues on the next page
+    % wrongly turns into the response color. The color stack carries whatever color
+    % is active at the break. It falls back to the old behavior if not on pdfTeX/LuaTeX.
+    use color stack,
     enhanced,
     colback=white,
     colframe=black,
     before upper={},
-    collower=\therevresponsecolor, % the response is the lower part, so tcolorbox restores its color after a page break
+    collower=\therevresponsecolor, % the response is the lower part
     segmentation style={draw=none, line width=0pt} % invisible divider
   }
 }
@@ -102,8 +108,8 @@
 }
 
 % The response is typeset as the lower part of the comment box (\tcblower).
-% tcolorbox re-applies the lower color at the top of every page the box is
-% split over. A plain \color switched on inside the box is lost at a page break.
+% The color in effect at a page break is carried over by the color stack (see contbox above),
+% so the response color and the pasted revision color both survive page breaks.
 % \tcblower cannot be called inside the group opened by \begin, so the group is
 % closed first and a matching one is reopened for \end{revresponse}.
 \makeatletter
