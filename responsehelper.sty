@@ -19,7 +19,7 @@
 
 \newcommand{\showresponse}{1}
 \DeclareOption{clean}{\renewcommand{\showresponse}{0}}
-\DeclareOption*{\PackageWarning{examplepackage}{Unknown ‘\CurrentOption’}}
+\DeclareOption*{\PackageWarning{responsehelper}{Unknown option `\CurrentOption'}}
 \ProcessOptions\relax
 
 \let\labelindent\relax % to avoid conflict in enumitem below
@@ -51,7 +51,12 @@
 
 %% copy and paste text changes
 \newcommand{\revnocopy}[1]{{\revcolor#1}}
-\newcommand{\revpaste}[1]{{\@nameuse{revclipboard@#1}}}
+% warn on an unknown name instead of silently pasting nothing
+\newcommand{\revpaste}[1]{%
+  \@ifundefined{revclipboard@#1}%
+    {\PackageWarning{responsehelper}{No rev environment named `#1' to paste}}%
+    {{\@nameuse{revclipboard@#1}}}%
+}
 %\newcommand{\rev}[2]{\label{rev-#1}\llabel{rev-line-#1}\Copy{#1}{{\revcolor#2}}}
 \NewEnviron{rev}[1]{%
   \label{rev-#1}\llabel{rev-line-#1}% normal label and label with exact location
@@ -296,6 +301,7 @@
 \fontsize{12}{13.5}\selectfont
 
 \setcounter{page}{1} % reset the page counter, the figure and table counters continue the manuscript's
+\def\theHpage{response.\arabic{page}} % unique hyperref page anchors, as the page numbers restart
 \let\revlabel\label
 \renewcommand{\label}[1]{} % prevent multiple labels as paste
 \pagestyle{responseletterstyle}

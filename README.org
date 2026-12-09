@@ -49,6 +49,7 @@ Notes:
 - The labels of the old ~\inplacefigure~ and ~\inplacetable~ had the ~fig:~ and ~tbl:~ prefixes added automatically. Now the full label is written.
 
 ** Known limitations
+- Text colors (the response color and the revision color of pasted text) are kept across page breaks of the comment boxes through ~tcolorbox~'s ~use color stack~. This needs pdfLaTeX or LuaLaTeX; with XeLaTeX a pasted revision that continues on the next page falls back to the response color.
 - In the response letter, ~figure~ and ~table~ are typeset as one box with their caption, so they never break across pages, and ~subfig~ and ~\captionof~ are not supported inside them.
 - ~\llabel~ may add an empty line (see the ~FIXME~ in ~responsehelper.sty~).
 - The example ~Makefile~ splits the PDF automatically: ~responseletter~ stores the absolute page where the response starts in the ~.aux~ file (via ~zref-abspage~), and the Makefile reads it with ~sed~ and splits with ~pdftk~. Since ~latexwrapper~ builds inside ~.paper.build/~, the Makefile looks for ~paper.aux~ there first and then in the current directory. The PDF itself is never modified or parsed. The Makefile fails with an error if the label is missing.
