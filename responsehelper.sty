@@ -194,6 +194,12 @@
   \global\@namedef{rh@seen@#1}{}% remember the label, used to tell the figures and tables of the manuscript from the new ones in the response
   \collabel{#1}\oldlabel{#1}
 }
+% amsmath writes the labels of its displays (equation, align, gather, ...) with its own copy of
+% the original \label (\ltx@label), which bypasses the redefinition above. Mark them as seen too.
+\@ifundefined{ltx@label}{}{%
+  \let\rh@ltxlabel\ltx@label
+  \renewcommand*\ltx@label[1]{\global\@namedef{rh@seen@#1}{}\rh@ltxlabel{#1}}%
+}
 \def\columnref#1{%
   \HyRef@StarSetRef{#1}\@firstoffive%
 }
@@ -302,8 +308,22 @@
 
 \setcounter{page}{1} % reset the page counter, the figure and table counters continue the manuscript's
 \def\theHpage{response.\arabic{page}} % unique hyperref page anchors, as the page numbers restart
+\@ifundefined{texorpdfstring}{}{\def\thepage{\texorpdfstring{\arabic{page}}{response.\arabic{page}}}} % hyperref (hypertexnames) builds the page anchor from \thepage
 \let\revlabel\label
 \renewcommand{\label}[1]{} % prevent multiple labels as paste
+% Labels in the displays of amsmath (equation, align, gather, ...) are handled like those of figures
+% and tables: a label of the manuscript is not defined again, and the display shows the manuscript's
+% number instead of taking a new one; a new label is defined, and numbered after the manuscript's last.
+\@ifundefined{label@in@display}{}{%
+  \renewcommand*\ltx@label[1]{%
+    \@ifundefined{rh@seen@##1}{\global\@namedef{rh@seen@##1}{}\rh@ltxlabel{##1}}{}%
+  }%
+  \let\rh@labelindisplay\label@in@display
+  \renewcommand*\label@in@display[1]{%
+    \rh@labelindisplay{##1}%
+    \@ifundefined{rh@seen@##1}{}{\ifx\df@tag\@empty\tag{\ref{##1}}\fi}%
+  }%
+}
 \pagestyle{responseletterstyle}
 \AtEndDocument{\thispagestyle{responseletterstyle}}
 
